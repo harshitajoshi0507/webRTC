@@ -1,0 +1,58 @@
+version: '3.9'
+
+services:
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: app
+      POSTGRES_PASSWORD: app
+      POSTGRES_DB: skylark
+    ports:
+      - "5432:5432"
+    volumes:
+      - db_data:/var/lib/postgresql/data
+
+  backend:
+    build: ./backend
+    environment:
+      DATABASE_URL: postgresql://app:app@db:5432/skylark?schema=public
+      JWT_SECRET: devsecret
+      PORT: 8787
+      WS_ORIGIN: "*"
+    depends_on:
+      - db
+    ports:
+      - "8787:8787"
+    command: sh -c "npx prisma migrate deploy && node dist/index.js"
+
+  frontend:
+    build: ./frontend
+    environment:
+      VITE_API_BASE_URL: http://localhost:8787
+      VITE_WS_URL: ws://localhost:8787/ws
+    depends_on:
+      - backend
+    ports:
+      - "5173:5173"
+
+  worker:
+    build: ./worker
+    environment:
+      BACKEND_BASE_URL: http://backend:8787
+      WORKER_NAME: worker-1
+    depends_on:
+      - backend
+      - mediamtx
+
+  mediamtx:
+    image: bluenviron/mediamtx:latest
+    ports:
+      - "8554:8554"   # RTSP
+      - "8889:8889"   # Web UI
+      - "8189:8189"   # WebRTC HTTP
+      - "8188:8188/udp" # WebRTC UDP
+
+volumes:
+  db_data:
+
+

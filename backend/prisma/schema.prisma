@@ -1,0 +1,39 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id        String   @id @default(cuid())
+  email     String   @unique
+  password  String
+  createdAt DateTime @default(now())
+  cameras   Camera[]
+}
+
+model Camera {
+  id        String   @id @default(cuid())
+  name      String
+  rtspUrl   String
+  location  String?
+  enabled   Boolean  @default(true)
+  createdAt DateTime @default(now())
+  ownerId   String?
+  owner     User?    @relation(fields: [ownerId], references: [id])
+  alerts    Alert[]
+}
+
+model Alert {
+  id          String   @id @default(cuid())
+  cameraId    String
+  camera      Camera   @relation(fields: [cameraId], references: [id])
+  message     String
+  snapshotUrl String?
+  createdAt   DateTime @default(now())
+}
+
+
