@@ -29,4 +29,13 @@ export function broadcastAlert(alert: AlertPayload) {
   }
 }
 
+export function createWebSocketStandalone(port: number) {
+  wss = new WebSocketServer({ port, path: '/ws' });
+  wss.on('connection', (socket) => {
+    socket.send(JSON.stringify({ type: 'welcome' }));
+  });
+  console.log(`WebSocket listening on ws://0.0.0.0:${port}/ws`);
+  return wss;
+}
+
 

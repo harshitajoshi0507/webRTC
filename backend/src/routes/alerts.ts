@@ -42,4 +42,24 @@ export function alertRoutes(prisma: PrismaClient, broadcast: (a: any) => void) {
   return app;
 }
 
+// Public ingest endpoint for worker (no auth)
+export function ingestAlertRoutes(prisma: PrismaClient, broadcast: (a: any) => void) {
+  const app = new Hono();
+  app.post('/', async (c) => {
+    const body = await c.req.json();
+    const parsed = AlertInSchema.safeParse(body);
+    if (!parsed.success) return c.json({ error: 'Invalid body' }, 400);
+    const created = await prisma.alert.create({ data: parsed.data });
+    broadcast({
+      id: created.id,
+      cameraId: created.cameraId,
+      message: created.message,
+      snapshotUrl: created.snapshotUrl,
+      createdAt: created.createdAt.toISOString()
+    });
+    return c.json({ ok: true });
+  });
+  return app;
+}
+
 
